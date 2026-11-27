@@ -33,7 +33,7 @@ Defina `APP_ORIGIN` ao iniciar a API se a origem do Vite mudar. O padrão é `ht
 
 Execute um backup diário para armazenamento privado separado do volume do catálogo e mantenha sete cópias diárias. Uma vez por mês, restaure uma cópia em um arquivo novo e inicie uma instância de teste apontando para ele. Confira a listagem pública e a sessão administrativa. Registre a data da verificação e o resultado.
 
-Os comandos criam arquivos novos. O backup usa a API de snapshot do SQLite. A restauração aplica as migrações e invalida as sessões somente na cópia restaurada.
+Os comandos exigem um destino novo, livre de arquivos auxiliares SQLite (`-wal`, `-shm` e `-journal`). O backup usa a API de snapshot do SQLite. A restauração aplica as migrações e invalida as sessões somente na cópia restaurada.
 
 ```bash
 CATALOG_DB_PATH=/var/lib/casa-aurora/catalog.sqlite \
@@ -56,6 +56,6 @@ TLS_CERT_PATH=/caminho/privado/certificado.pem TLS_KEY_PATH=/caminho/privado/cha
 npm start --prefix server
 ```
 
-A origem deve corresponder ao domínio e à porta públicos. Use o certificado da hospedagem e restrinja o acesso ao volume, aos backups e à chave do certificado ao operador e ao processo que os utilizam. Em produção, o cookie da sessão exige HTTPS.
+A origem deve corresponder ao domínio e à porta públicos. Use o certificado da hospedagem e restrinja o acesso ao volume, aos backups e à chave do certificado ao operador e ao processo que os utilizam. Em produção, o cookie da sessão exige HTTPS. Passe o mesmo `CATALOG_DB_PATH` ao comando `account` para provisionar o painel dessa instância.
 
 Antes de disponibilizar, teste a restauração em outro arquivo e aponte a instância de verificação para ele. Confira a landing page e `GET /api/v1/products`, o login no painel e os resultados 401 sem sessão e 403 para uma conta `viewer`. Os registros de falha saem em JSON no stderr, com horário UTC, categoria, status e código.

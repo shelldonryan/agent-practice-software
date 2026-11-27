@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, copyFileSync, existsSync, lstatSync, mkdtempSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { createApp } from '../src/app.mjs';
-import { backupCatalog, restoreCatalog } from '../src/backupCommand.mjs';
+import { backupCatalog, restoreCatalog } from '../src/backups.mjs';
 import { openDatabase } from '../src/database.mjs';
 
 function workspace(t) {
@@ -124,4 +124,36 @@ test('comandos relatam sucesso em JSON e erro ao tentar reusar um destino', (t) 
   assert.equal(collision.status, 1);
   assert.match(collision.stderr, /destino já existe/);
   assert.equal(collision.stdout, '');
+});
+
+test('recusa WAL órfão e outros arquivos auxiliares preexistentes, inclusive links', async (t) => {
+  const path = workspace(t);
+  const source = openDatabase(path('source.sqlite'));
+  const previous = openDatabase(path('previous.sqlite'));
+  try {
+    for (const [db, name] of [[source, 'Do snapshot'], [previous, 'Do WAL anterior']]) {
+      db.exec('PRAGMA journal_mode = WAL; PRAGMA wal_autocheckpoint = 0;');
+      db.prepare("INSERT INTO products (name, description) VALUES (?, 'Teste')").run(name);
+    }
+    await backupCatalog(path('source.sqlite'), path('snapshot.sqlite'));
+
+    copyFileSync(path('previous.sqlite-wal'), path('restored.sqlite-wal'));
+    const oldWal = readFileSync(path('restored.sqlite-wal'));
+    await assert.rejects(restoreCatalog(path('snapshot.sqlite'), path('restored.sqlite')), { code: 'EEXIST' });
+    assert.equal(existsSync(path('restored.sqlite')), false);
+    assert.deepEqual(readFileSync(path('restored.sqlite-wal')), oldWal);
+
+    writeFileSync(path('backup.sqlite-shm'), 'preservar');
+    await assert.rejects(backupCatalog(path('source.sqlite'), path('backup.sqlite')), { code: 'EEXIST' });
+    assert.equal(existsSync(path('backup.sqlite')), false);
+    assert.equal(readFileSync(path('backup.sqlite-shm'), 'utf8'), 'preservar');
+
+    symlinkSync(path('ausente'), path('linked.sqlite-journal'));
+    await assert.rejects(restoreCatalog(path('snapshot.sqlite'), path('linked.sqlite')), { code: 'EEXIST' });
+    assert.equal(existsSync(path('linked.sqlite')), false);
+    assert.equal(lstatSync(path('linked.sqlite-journal')).isSymbolicLink(), true);
+  } finally {
+    previous.close();
+    source.close();
+  }
 });

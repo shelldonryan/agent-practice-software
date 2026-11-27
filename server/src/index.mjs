@@ -26,7 +26,7 @@ const app = createApp(db, {
   serveClient: config.dist ? serveClient(config.dist) : undefined,
   logFailure,
 });
-const handler = requestListener(app, { secure: config.production });
+const handler = requestListener(app, { secure: config.production, logFailure });
 const server = https ? createHttpsServer(https, handler) : createHttpServer(handler);
 
 server.listen(config.port, config.host, () => console.log(

@@ -1,24 +1,24 @@
 # Product Backlog — Landing page e gestão de produtos
 
 **Fonte:** [PRD.md](PRD.md), proposta inicial de 26/11/2026.  
-**Estado:** proposta para revisão; prioridades e dependências não representam aprovação de escopo ou implementação.
+**Estado:** agrupamentos implementados e verificados localmente. A última entrega prepara a disponibilização externa.
 
-A numeração indica a ordem sugerida dentro das etapas do PRD. Os itens da primeira entrega são prioritários; as etapas futuras e sua ordem devem ser reavaliadas após a validação da página visual. Dependências indicam pré-requisitos, não uma obrigação de executar todos os itens anteriores.
+A numeração preserva a ordem sugerida dentro das etapas do PRD. A tabela registra a ordem de execução adotada após a validação da página visual. As dependências indicam os pré-requisitos de cada item.
 
 ## Agrupamento para execução com tlc-spec-lean
 
 Cada linha representa uma entrega com resultado verificável de ponta a ponta. O agrupamento mantém os IDs e critérios de cada item e leva a API e sua interface para o mesmo plano quando elas servem à mesma jornada.
 
-| Ordem proposta | Entrega | Itens | Resultado e condição para iniciar |
-| --- | --- | --- | --- |
-| 1 | Fechamento da landing page visual | PB-04, sobre PB-01 a PB-03 | O visitante chega aos produtos pelo CTA inicial. PB-01 a PB-03 já estão no código e entram na validação da página completa em 320, 768 e 1440 px e por teclado. [Plano do PB-04](.specs/features/pb-04/plan.md) e [revisão anterior](.specs/features/pb-01/review.md). |
-| 2 | Catálogo público integrado | PB-05 e PB-11 | O visitante consulta produtos publicados, inclusive as próximas páginas. O mesmo plano fixa o contrato público e o verifica pelo consumo real na landing page. Pode usar um banco de teste com rascunhos e publicados. Inicia após a validação da página visual e a confirmação do modelo e do contrato público. |
-| 3 | Acesso ao painel e manutenção de rascunhos | PB-06, PB-07, PB-08, PB-12 e PB-13 | Uma pessoa autorizada entra no painel, localiza, cadastra e edita produtos. A primeira fatia usa login e consulta protegida e as seguintes ampliam para consulta individual, cadastro e edição. Depende da persistência de PB-05 e da definição de acesso, provisionamento, recuperação, campos comerciais e validação de produtos publicados exigida pelo PB-08. |
-| 4 | Publicação pelo painel | PB-09 e PB-14 | Uma pessoa autorizada publica ou volta a rascunho e confere a próxima consulta pública. O plano verifica a mesma regra de publicação nas mudanças de status e nas edições que mantêm o produto publicado. Depende dos grupos 2 e 3 e das regras confirmadas de publicação. |
-| 5 | Remoção pelo painel | PB-10 e PB-15 | Uma pessoa autorizada confirma a remoção e recebe o resultado correspondente à política aprovada. A API e a interface aplicam a mesma política. Depende do grupo 3 e da escolha entre exclusão permanente e arquivamento. |
-| 6 | Preparação para produção | PB-16 e PB-17 | A aplicação pode ser validada com armazenamento persistente, restauração testada, HTTPS, rotas verificadas e registros sem segredos. Depende da persistência do grupo 2, do acesso protegido do grupo 3 e das decisões de hospedagem, origem e backup. A restauração é verificada antes da liberação. |
+| Ordem | Entrega | Itens | Resultado e dependências | Estado local |
+| --- | --- | --- | --- | --- |
+| 1 | Fechamento da landing page visual | PB-04, sobre PB-01 a PB-03 | O visitante chega aos produtos pelo CTA inicial. A página completa foi validada em 320, 768 e 1440 px e por teclado. | [Concluído](.specs/features/pb-04/plan.md) |
+| 2 | Catálogo público integrado | PB-05 e PB-11 | O visitante consulta produtos publicados, inclusive as próximas páginas. O mesmo plano fixa o contrato público e o verifica pelo consumo real na landing page. Pode usar um banco de teste com rascunhos e publicados. Inicia após a validação da página visual e a confirmação do modelo e do contrato público. | [Concluído](.specs/features/catalogo-publico/plan.md) |
+| 3 | Acesso ao painel e manutenção de rascunhos | PB-06, PB-07, PB-08, PB-12 e PB-13 | Uma pessoa autorizada entra no painel, localiza, cadastra e edita produtos. A primeira fatia usa login e consulta protegida e as seguintes ampliam para consulta individual, cadastro e edição. Depende da persistência de PB-05 e da definição de acesso, provisionamento, recuperação, campos comerciais e validação de produtos publicados exigida pelo PB-08. | [Concluído](.specs/features/painel-rascunhos/plan.md) |
+| 4 | Publicação pelo painel | PB-09 e PB-14 | Uma pessoa autorizada publica ou volta a rascunho e confere a próxima consulta pública. O plano verifica a mesma regra de publicação nas mudanças de status e nas edições que mantêm o produto publicado. Depende dos grupos 2 e 3 e das regras confirmadas de publicação. | [Concluído](.specs/features/publicacao/plan.md) |
+| 5 | Remoção pelo painel | PB-10 e PB-15 | Uma pessoa autorizada confirma a remoção e recebe o resultado correspondente à política aprovada. A API e a interface aplicam a mesma política. Depende do grupo 3 e da escolha entre exclusão permanente e arquivamento. | [Concluído](.specs/features/arquivamento/plan.md) |
+| 6 | Preparação para produção | PB-16 e PB-17 | A aplicação pode ser validada com armazenamento persistente, restauração testada, HTTPS, rotas verificadas e registros sem segredos. Depende da persistência do grupo 2, do acesso protegido do grupo 3 e das decisões de hospedagem, origem e backup. A restauração é verificada antes da liberação. | [Concluído](.specs/features/operacao/plan.md) |
 
-Os grupos 2 a 6 são propostas para o planejamento após a validação da landing page visual. A prioridade do painel será confirmada nessa transição. A ordem entre publicação e remoção é uma preferência de entrega, e ambas dependem da preparação de produtos no grupo 3.
+A publicação e o arquivamento dependem da preparação de produtos no painel. A preparação operacional foi validada em localhost com HTTPS e uma cópia restaurada. Os [procedimentos de operação](README.md) documentam os parâmetros necessários à disponibilização.
 
 ## Primeira entrega — página visual
 
@@ -173,12 +173,12 @@ As operações administrativas de **PB-07 a PB-10** devem verificar sessão e pe
 ## Decisões e premissas
 
 - **Primeira entrega:** nome, segmento, público, identidade, textos, imagens e ação comercial definitiva ainda não estão definidos. Conteúdo ilustrativo autorizado e CTA para uma seção existente permitem validar a página; tecnologias de cliente e referências visuais também são escolhas em aberto.
-- **Etapas futuras:** confirmar prioridade e escopo do painel após a validação; definir quem terá acesso, autenticação e recuperação; moeda, informações comerciais e campos obrigatórios para publicação; política de exclusão e hospedagem das imagens; hospedagem da API e do banco e política de backup e restauração.
+- **Decisões implementadas:** os planos dos agrupamentos e o [registro de decisões](.specs/STATE.md) documentam contas locais, moeda de demonstração, campos de publicação, arquivamento, origem HTTPS e política de backup. Dados comerciais, domínio, certificado e hospedagem reais pertencem ao lançamento.
 - **Ordenação:** o PRD estabelece as etapas, mas não prioriza individualmente suas funcionalidades. A ordem acima é uma proposta. As seções da página podem ser trabalhadas em outra ordem desde que seus destinos existam na entrega completa. A dependência de destinos em PB-01 e PB-04 é uma condição de conclusão da página, não uma exigência de construir outras seções antes de iniciar esses itens.
 - **Contratos técnicos:** o PRD descreve contratos e escolhas técnicas propostas; itens que dependem deles devem confirmá-los durante o planejamento individual, preservando os requisitos expressos e sem tratar propostas como decisões aprovadas.
 
 ## Fora de escopo e cobertura
 
-Na primeira entrega ficam de fora API, banco, integração, administração, autenticação, implantação, monitoramento e métricas. API, banco, painel e preparação para produção constam apenas como etapas futuras propostas. Carrinho, checkout, pagamentos, pedidos, estoque, busca, filtros e páginas individuais de produtos permanecem fora do escopo planejado. Métricas comerciais dependem de objetivo, instrumentação e linha de base ainda não definidos.
+A primeira entrega cobriu a interface visual. As etapas seguintes implementaram API, banco, painel e preparação para produção. Carrinho, checkout, pagamentos, pedidos, estoque, busca, filtros e páginas individuais públicas de produtos permanecem fora deste escopo. Métricas comerciais dependem de objetivo, instrumentação e linha de base.
 
-Os requisitos RF-01 a RF-05 e RNF-01 a RNF-04 estão distribuídos em PB-01 a PB-04 e nos critérios comuns da primeira entrega; API-01 a API-06 e ADM-01 a ADM-02 estão cobertos pelos itens futuros correspondentes. As decisões em aberto impedem fechar critérios definitivos de publicação, exclusão, autenticação e operação; não há requisito considerado aprovado por este backlog.
+Os requisitos RF-01 a RF-05 e RNF-01 a RNF-04 estão distribuídos em PB-01 a PB-04 e nos critérios comuns da primeira entrega; API-01 a API-06 e ADM-01 a ADM-02 estão cobertos pelos itens futuros correspondentes. Os planos dos agrupamentos registram as decisões delegadas, critérios e encerramento das revisões.

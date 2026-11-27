@@ -78,11 +78,32 @@ export function pagination(query) {
   return { page, pageSize, offset };
 }
 
-export function requestListener(app, { secure = false } = {}) {
+const methods = ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'];
+
+async function send(response, incoming, outgoing, secure) {
+  const headers = Object.fromEntries(response.headers);
+  if (secure) {
+    headers['strict-transport-security'] = 'max-age=31536000';
+    headers['x-content-type-options'] = 'nosniff';
+  }
+  const cookies = response.headers.getSetCookie();
+  if (cookies.length) headers['set-cookie'] = cookies;
+  const body = incoming.method === 'HEAD' ? undefined : Buffer.from(await response.arrayBuffer());
+  if (!incoming.complete) incoming.resume();
+  outgoing.writeHead(response.status, headers);
+  outgoing.end(body);
+}
+
+export function requestListener(app, { secure = false, logFailure = () => {} } = {}) {
   return async (incoming, outgoing) => {
     try {
       if (!incoming.url?.startsWith('/')) {
-        outgoing.writeHead(400).end();
+        await send(errorResponse(400, 'INVALID_TARGET', 'Destino da requisição inválido.'), incoming, outgoing, secure);
+        return;
+      }
+      if (!methods.includes(incoming.method)) {
+        const response = errorResponse(405, 'METHOD_NOT_ALLOWED', 'Método não permitido.', { Allow: methods.join(', ') });
+        await send(response, incoming, outgoing, secure);
         return;
       }
       const hasBody = incoming.method !== 'GET' && incoming.method !== 'HEAD';
@@ -92,19 +113,15 @@ export function requestListener(app, { secure = false } = {}) {
         ...(hasBody ? { body: Readable.toWeb(incoming), duplex: 'half' } : {}),
       });
       const response = await app(request, { address: incoming.socket.remoteAddress });
-      if (!incoming.complete) incoming.resume();
-      const headers = Object.fromEntries(response.headers);
-      if (secure) {
-        headers['strict-transport-security'] = 'max-age=31536000';
-        headers['x-content-type-options'] = 'nosniff';
-      }
-      const cookies = response.headers.getSetCookie();
-      if (cookies.length) headers['set-cookie'] = cookies;
-      outgoing.writeHead(response.status, headers);
-      outgoing.end(request.method === 'HEAD' ? undefined : Buffer.from(await response.arrayBuffer()));
+      await send(response, incoming, outgoing, secure);
     } catch {
-      if (!outgoing.headersSent) outgoing.writeHead(500);
-      outgoing.end();
+      logFailure({ area: 'transport', status: 500, code: 'INTERNAL_ERROR' });
+      if (outgoing.headersSent || outgoing.destroyed) {
+        outgoing.destroy();
+        return;
+      }
+      const response = errorResponse(500, 'INTERNAL_ERROR', 'Não foi possível atender à consulta.');
+      await send(response, incoming, outgoing, secure);
     }
   };
 }

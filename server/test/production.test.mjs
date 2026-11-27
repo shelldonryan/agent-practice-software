@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import { createApp } from '../src/app.mjs';
 import { readConfig } from '../src/config.mjs';
 import { openDatabase } from '../src/database.mjs';
+import { requestListener } from '../src/http.mjs';
 import { serveClient } from '../src/production.mjs';
 
 const origin = 'https://casa.test:8443';
@@ -106,4 +107,41 @@ test('classifica falhas inesperadas e limites com campos fixos que não carregam
     { area: 'auth', status: 429, code: 'TOO_MANY_ATTEMPTS' },
     { area: 'catalog', status: 500, code: 'INTERNAL_ERROR' },
   ]);
+});
+
+test('o adaptador rejeita método desconhecido e registra falha inesperada sem dados do pedido', async () => {
+  const events = [];
+  let calls = 0;
+  const listener = requestListener(async () => {
+    calls += 1;
+    throw new Error('segredo da falha');
+  }, { secure: true, logFailure: (event) => events.push(event) });
+
+  async function call(method) {
+    const result = {};
+    await listener({
+      method, url: '/api/v1/products?token=segredo', complete: true,
+      socket: { remoteAddress: '127.0.0.1' }, headers: { cookie: 'token=segredo' },
+    }, {
+      writeHead(status, headers) {
+        result.status = status;
+        result.headers = headers;
+      },
+      end(body) { result.json = JSON.parse(body.toString()); },
+    });
+    return result;
+  }
+
+  const unsupported = await call('TRACE');
+  assert.equal(unsupported.status, 405);
+  assert.match(unsupported.headers.allow, /GET/);
+  assert.equal(unsupported.json.error.code, 'METHOD_NOT_ALLOWED');
+  assert.equal(calls, 0);
+  assert.deepEqual(events, []);
+
+  const failure = await call('GET');
+  assert.equal(failure.status, 500);
+  assert.equal(failure.headers['strict-transport-security'], 'max-age=31536000');
+  assert.deepEqual(failure.json, { error: { code: 'INTERNAL_ERROR', message: 'Não foi possível atender à consulta.' } });
+  assert.deepEqual(events, [{ area: 'transport', status: 500, code: 'INTERNAL_ERROR' }]);
 });
