@@ -24,6 +24,10 @@ nav{display:flex;align-items:center;gap:32px}nav a{text-decoration:none;font-siz
   margin-top: 32px;
 }
 
+.product-card {
+  overflow-wrap: anywhere;
+}
+
 .product-card .product-placeholder {
   display: grid;
   place-items: center;

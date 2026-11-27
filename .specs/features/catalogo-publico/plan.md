@@ -3,8 +3,8 @@
 **Approved**: 2026-11-27 - user: "seguiremos suas sugestões sempre, inicie o plano, use suas recomendações a possíveis perguntas e faça a implementação, se quiser crie um AGENTS.md para deixar claro essas instruções e quando acabar de implementar um pode iniciar o planejamento e implementação do próximo agrupamento"
 **Approval basis**: autorização antecipada para planejar e implementar o agrupamento com decisões delegadas.
 **Settled mid-build:** none
-**Review:** pending
-**Fix pass:** pending
+**Review:** sent at f5a1d69
+**Fix pass:** done - quebra de textos longos dos cartões verificada no Chromium em 320, 768 e 1440 px e comparação integral da listagem antes e depois de reabrir o SQLite.
 
 ## Problem
 

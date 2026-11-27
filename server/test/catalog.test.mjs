@@ -61,11 +61,12 @@ test('migra banco novo e mantém produtos ao reabrir banco já migrado', async (
   const path = join(directory, 'catalog.sqlite');
   const fresh = openDatabase(path);
   sample(fresh);
+  const before = await list(createApp(fresh)).json();
   fresh.close();
   const reopened = openDatabase(path);
   t.after(() => reopened.close());
   assert.equal(reopened.prepare('PRAGMA user_version').get().user_version, 1);
-  assert.deepEqual((await list(createApp(reopened)).json()).items.map((product) => product.id), [3, 1]);
+  assert.deepEqual(await list(createApp(reopened)).json(), before);
 });
 
 test('reporta falha de banco sem expor detalhes internos', async () => {
