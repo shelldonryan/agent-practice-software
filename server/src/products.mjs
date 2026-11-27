@@ -90,3 +90,23 @@ export function createProduct(db, input, { accountId, key, now }) {
     return product;
   });
 }
+
+export function updateProduct(db, id, input) {
+  assertFields(input);
+  const fields = Object.keys(input);
+  if (fields.length === 0) throw validationError('Informe pelo menos um campo para editar.');
+
+  return transaction(db, 'write', () => {
+    const current = findProduct(db, id);
+    const normalized = normalizeProduct({ ...current, ...input });
+    const values = { ...current };
+    for (const field of fields) values[field] = normalized[field];
+    if (fields.every((field) => values[field] === current[field])) return current;
+
+    return db.prepare(`
+      UPDATE products SET name = ?, description = ?, price_cents = ?, image_url = ?,
+        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+      WHERE id = ? RETURNING ${adminFields}
+    `).get(values.name, values.description, values.priceCents, values.imageUrl, id);
+  });
+}

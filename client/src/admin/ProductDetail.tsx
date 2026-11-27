@@ -9,10 +9,11 @@ type Props = {
   id: number;
   notice: string;
   onBack: () => void;
+  onEdit: (product: AdminProduct) => void;
   onUnauthorized: () => void;
 };
 
-export default function ProductDetail({ id, notice, onBack, onUnauthorized }: Props) {
+export default function ProductDetail({ id, notice, onBack, onEdit, onUnauthorized }: Props) {
   const [attempt, setAttempt] = useState(0);
   const [product, setProduct] = useState<AdminProduct | null>(null);
   const [error, setError] = useState('');
@@ -58,6 +59,7 @@ export default function ProductDetail({ id, notice, onBack, onUnauthorized }: Pr
         <dt>Atualizado em (UTC)</dt>
         <dd><time dateTime={product.updatedAt}>{formatDate.format(new Date(product.updatedAt))}</time></dd>
       </dl>}
+      {product && <button className="cta-link" type="button" onClick={() => onEdit(product)}>Editar</button>}
     </section>
   );
 }

@@ -89,3 +89,36 @@ it('cadastra um rascunho, repete a mesma chave se a resposta falhar e mostra seu
   expect(postKeys[0]).toBeTruthy();
   expect(postKeys).toEqual([postKeys[0], postKeys[0]]);
 });
+
+it('edita somente os campos modificados e oferece retentativa quando falha', async () => {
+  let product = { ...draft, imageUrl: 'https://example.com/vaso.jpg' as string | null };
+  const patches: unknown[] = [];
+  vi.stubGlobal('fetch', vi.fn((path: string, init?: RequestInit) => {
+    if (path.endsWith('/session')) return respond(account);
+    if (init?.method === 'PATCH') {
+      const patch = JSON.parse(String(init.body));
+      patches.push(patch);
+      if (patches.length === 1) return Promise.resolve(new Response(null, { status: 500 }));
+      product = { ...product, ...patch };
+      return respond(product);
+    }
+    if (path.endsWith('/products/1')) return respond(product);
+    return respond(pager);
+  }));
+  render(<AdminPanel />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Manta' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+  expect(screen.getByLabelText('Nome')).toHaveProperty('value', 'Manta');
+  fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Descrição atualizada' } });
+  fireEvent.change(screen.getByLabelText(/Imagem/), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+  expect(await screen.findByText('Descrição atualizada')).toBeTruthy();
+  expect(screen.getByText('Alterações salvas.')).toBeTruthy();
+  expect(screen.getByText('Sem imagem')).toBeTruthy();
+  expect(patches).toEqual([
+    { description: 'Descrição atualizada', imageUrl: null },
+    { description: 'Descrição atualizada', imageUrl: null },
+  ]);
+});

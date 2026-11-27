@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { createApp } from '../src/app.mjs';
 import { upsertAccount } from '../src/auth.mjs';
@@ -7,9 +10,9 @@ import { openDatabase } from '../src/database.mjs';
 const origin = 'http://127.0.0.1:5173';
 const input = { name: '  Luminária  ', description: '  Luz de leitura  ', priceCents: 0, imageUrl: '/images/vaso.svg' };
 
-async function fixture(t) {
-  const db = openDatabase(':memory:');
-  t.after(() => db.close());
+async function fixture(t, path = ':memory:') {
+  const db = openDatabase(path);
+  t.after(() => { if (db.isOpen) db.close(); });
   const app = createApp(db, { origin });
   const call = (route, { method = 'GET', body, cookie, from = origin, key, raw } = {}) => {
     const headers = { Origin: from };
@@ -89,4 +92,58 @@ test('reproduz a criação com chave e dados iguais e rejeita mudança de dados 
   const conflict = await call('/admin/products', { ...options, body: { ...options.body, description: 'Mudou' } });
   assert.equal(conflict.status, 409);
   assert.equal(db.prepare('SELECT count(*) AS total FROM products').get().total, 1);
+});
+
+test('edição parcial preserva campos omitidos, limpa opcionais e persiste dados', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'aurora-edit-'));
+  const file = join(directory, 'catalog.sqlite');
+  const { db, call, admin } = await fixture(t, file);
+  try {
+    const original = await (await call('/admin/products', { method: 'POST', cookie: admin, body: input })).json();
+    const route = '/admin/products/' + original.id;
+    const response = await call(route, { method: 'PATCH', cookie: admin, body: { description: ' Nova descrição ', priceCents: null, imageUrl: null } });
+    assert.equal(response.status, 200);
+    const edited = await response.json();
+    assert.deepEqual(edited, {
+      ...original, description: 'Nova descrição', priceCents: null, imageUrl: null, updatedAt: edited.updatedAt,
+    });
+    assert.match(edited.updatedAt, /Z$/);
+    db.close();
+
+    const reopened = openDatabase(file);
+    try {
+      assert.equal(reopened.prepare('SELECT description, price_cents FROM products WHERE id = ?').get(original.id).price_cents, null);
+      assert.equal(reopened.prepare('SELECT description FROM products WHERE id = ?').get(original.id).description, 'Nova descrição');
+    } finally {
+      reopened.close();
+    }
+  } finally {
+    if (db.isOpen) db.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('edição inválida ou não autorizada conserva o registro, incluindo produto publicado legado', async (t) => {
+  const { db, call, auth, admin } = await fixture(t);
+  const original = await (await call('/admin/products', { method: 'POST', cookie: admin, body: input })).json();
+  const path = '/admin/products/' + original.id;
+  const method = 'PATCH';
+  for (const invalid of [{}, { status: 'published' }, { priceCents: 599, name: ' \t' }, { priceCents: -1 }]) {
+    assert.equal((await call(path, { method, cookie: admin, body: invalid })).status, 400);
+  }
+  assert.equal((await call(path, { method, cookie: admin, raw: '{' })).status, 400);
+  assert.equal((await call(path, { method, body: { name: 'Mudança' } })).status, 401);
+  assert.equal((await call(path, { method, cookie: await auth('viewer'), body: { name: 'Mudança' } })).status, 403);
+  assert.equal((await call(path, { method, cookie: admin, from: 'https://outra.test', body: { name: 'Mudança' } })).status, 403);
+  assert.deepEqual(await (await call(path, { cookie: admin })).json(), original);
+
+  const published = db.prepare(`INSERT INTO products (name, description, status, image_url)
+    VALUES ('Legado', 'Texto', 'published', 'https://loja:segredo@example.com/imagem.png') RETURNING id`).get();
+  const legacyPath = '/admin/products/' + published.id;
+  assert.equal((await call(legacyPath, { method, cookie: admin, body: { priceCents: 100 } })).status, 400);
+  assert.equal((await (await call(legacyPath, { cookie: admin })).json()).priceCents, null);
+  const repaired = await (await call(legacyPath, { method, cookie: admin, body: { imageUrl: null, priceCents: 100 } })).json();
+  assert.equal(repaired.status, 'published');
+  assert.equal(repaired.priceCents, 100);
+  assert.equal(repaired.imageUrl, null);
 });

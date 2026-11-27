@@ -15,3 +15,9 @@ export function parsePrice(value: string) {
   if (cents > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Informe um preço menor.');
   return Number(cents);
 }
+
+export function priceFieldValue(cents: number | null) {
+  if (cents === null) return '';
+  const digits = String(cents).padStart(3, '0');
+  return digits.slice(0, -2) + ',' + digits.slice(-2);
+}

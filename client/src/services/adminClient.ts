@@ -52,3 +52,8 @@ export const saveDraft = (input: ProductInput, key: string) => api<AdminProduct>
   headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
   body: JSON.stringify(input),
 });
+export const editProduct = (id: number, input: Partial<ProductInput>) => api<AdminProduct>(`/admin/products/${id}`, {
+  method: 'PATCH',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(input),
+});

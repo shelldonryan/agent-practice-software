@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ApiError, errorMessage, listProducts, type AdminPage } from '../services/adminClient';
+import { ApiError, errorMessage, listProducts, type AdminPage, type AdminProduct } from '../services/adminClient';
 import ProductDetail, { statusLabel } from './ProductDetail';
 import ProductForm from './ProductForm';
 
-type View = { type: 'list' } | { type: 'new' } | { type: 'detail'; id: number; notice: string };
+type View = { type: 'list' } | { type: 'new' }
+  | { type: 'detail'; id: number; notice: string } | { type: 'edit'; product: AdminProduct };
 
 export default function ProductAdmin({ onUnauthorized }: { onUnauthorized: () => void }) {
   const [request, setRequest] = useState({ page: 1 });
@@ -42,7 +43,18 @@ export default function ProductAdmin({ onUnauthorized }: { onUnauthorized: () =>
     }} />;
   }
   if (view.type === 'detail') {
-    return <ProductDetail id={view.id} notice={view.notice} onBack={goBack} onUnauthorized={onUnauthorized} />;
+    return <ProductDetail
+      id={view.id} notice={view.notice} onBack={goBack} onUnauthorized={onUnauthorized}
+      onEdit={(product) => setView({ type: 'edit', product })}
+    />;
+  }
+  if (view.type === 'edit') {
+    return <ProductForm
+      initial={view.product}
+      onBack={() => setView({ type: 'detail', id: view.product.id, notice: '' })}
+      onUnauthorized={onUnauthorized}
+      onSaved={(product) => setView({ type: 'detail', id: product.id, notice: 'Alterações salvas.' })}
+    />;
   }
 
   return (
