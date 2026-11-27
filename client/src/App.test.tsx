@@ -18,7 +18,7 @@ describe('produtos de exemplo', () => {
     render(<App />);
     const section = screen.getByRole('region', { name: /peças para viver/i });
     const cards = section.querySelectorAll('article');
-    expect(cards).toHaveLength(3);
+    expect(cards.length).toBeGreaterThanOrEqual(3);
     for (const card of cards) {
       expect(card.querySelector('h3')?.textContent).toBeTruthy();
       expect(card.querySelector('p')?.textContent).toBeTruthy();

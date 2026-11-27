@@ -2,8 +2,8 @@
 
 **Approved**: 2026-11-27 - user: "sim"
 **Settled mid-build:** none
-**Review:** pendente
-**Fix pass:** pendente
+**Review:** sent at 449e181
+**Fix pass:** done - adicionado estado hover aos links da marca e ajustado o teste para aceitar pelo menos três produtos; revisão visual e por teclado pendente por indisponibilidade do navegador.
 
 ## Problem
 
