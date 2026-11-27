@@ -29,3 +29,16 @@ describe('produtos de exemplo', () => {
     expect(section.id).toBe('produtos');
   });
 });
+
+describe('navegação e informações da loja', () => {
+  it('aponta cada controle para uma seção existente e apresenta as informações finais', () => {
+    render(<App />);
+    for (const [name, id] of [['Produtos', 'produtos'], ['Sobre', 'sobre'], ['Contato', 'contato'], ['Conhecer os produtos', 'produtos']] as const) {
+      const link = screen.getByRole('link', { name });
+      expect(link.getAttribute('href')).toBe(`#${id}`);
+      expect(document.getElementById(id)).toBeTruthy();
+    }
+    expect(screen.getByRole('region', { name: /mais afeto/i }).textContent).toMatch(/Beleza no simples/);
+    expect(screen.getByRole('contentinfo').textContent).toContain('Conteúdo ilustrativo');
+  });
+});
