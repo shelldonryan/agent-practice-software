@@ -61,3 +61,4 @@ export const editProduct = (id: number, input: Partial<ProductInput & Pick<Admin
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(input),
 });
+export const archiveProduct = (id: number) => api<void>(`/admin/products/${id}`, { method: 'DELETE' });

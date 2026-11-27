@@ -5,6 +5,7 @@ import { HttpError, validationError } from './http.mjs';
 
 const fieldNames = new Set(['name', 'description', 'priceCents', 'imageUrl']);
 const creationWindow = 24 * 60 * 60 * 1000;
+const productNotFound = () => new HttpError(404, 'PRODUCT_NOT_FOUND', 'Produto não encontrado.');
 
 export function parseProductId(raw) {
   const id = Number(raw);
@@ -15,9 +16,22 @@ export function parseProductId(raw) {
 }
 
 export function findProduct(db, id) {
-  const product = db.prepare(`SELECT ${adminFields} FROM products WHERE id = ?`).get(id);
-  if (!product) throw new HttpError(404, 'PRODUCT_NOT_FOUND', 'Produto não encontrado.');
+  const product = db.prepare(`SELECT ${adminFields} FROM products WHERE id = ? AND archived_at IS NULL`).get(id);
+  if (!product) throw productNotFound();
   return product;
+}
+
+export function archiveProduct(db, id) {
+  return transaction(db, 'write', () => {
+    const current = db.prepare('SELECT archived_at FROM products WHERE id = ?').get(id);
+    if (!current) throw productNotFound();
+    if (current.archived_at !== null) return;
+    db.prepare(`
+      UPDATE products
+      SET archived_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+      WHERE id = ?
+    `).run(id);
+  });
 }
 
 function assertFields(input, allowStatus = false) {

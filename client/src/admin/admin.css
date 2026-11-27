@@ -96,3 +96,9 @@
 .admin-product-details dt {
   font-weight: 600;
 }
+
+.admin-confirmation {
+  padding: 1rem;
+  border: 1px solid #89958a;
+  background: #e7ebe1;
+}

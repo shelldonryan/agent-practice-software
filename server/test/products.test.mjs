@@ -208,3 +208,64 @@ test('valida a publicação de forma atômica e permite ocultar registro legado 
   assert.equal((await call(path, { ...options, body: { status: 'draft' } })).status, 200);
   assert.deepEqual((await (await call('/products')).json()).items, []);
 });
+
+test('arquiva produtos, ajusta ambos os totais e preserva os dados ao repetir e reabrir o arquivo', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'aurora-archive-'));
+  const file = join(directory, 'catalog.sqlite');
+  const { db, call, admin } = await fixture(t, file);
+  try {
+    const insert = db.prepare('INSERT INTO products (name, description, status) VALUES (?, ?, ?) RETURNING id');
+    const draftId = insert.get('Rascunho', 'Guardado', 'draft').id;
+    const publicId = insert.get('Luminária', 'Também guardado', 'published').id;
+    const options = { method: 'DELETE', cookie: admin };
+    const listAdmin = async () => (await (await call('/admin/products?pageSize=1', { cookie: admin })).json());
+    const listPublic = async () => (await (await call('/products?pageSize=1')).json());
+    assert.equal((await listAdmin()).total, 2);
+    assert.equal((await listPublic()).total, 1);
+    const draftRoute = '/admin/products/' + draftId;
+    assert.equal((await call(draftRoute, options)).status, 204);
+    assert.equal((await listAdmin()).total, 1);
+    assert.equal((await listPublic()).total, 1);
+
+    const publicRoute = '/admin/products/' + publicId;
+    const removed = await call(publicRoute, options);
+    assert.equal(removed.status, 204);
+    assert.equal(await removed.text(), '');
+    const snapshot = db.prepare('SELECT * FROM products WHERE id = ?').get(publicId);
+    assert.match(snapshot.archived_at, /Z$/);
+    assert.equal(snapshot.description, 'Também guardado');
+    assert.equal(snapshot.status, 'published');
+    assert.deepEqual(await listAdmin(), { items: [], page: 1, pageSize: 1, total: 0 });
+    assert.deepEqual(await listPublic(), { items: [], page: 1, pageSize: 1, total: 0 });
+    assert.equal((await call(publicRoute, { cookie: admin })).status, 404);
+    assert.equal((await call(publicRoute, { method: 'PATCH', cookie: admin, body: { name: 'Alterado' } })).status, 404);
+    assert.equal((await call(publicRoute, options)).status, 204);
+    assert.deepEqual(db.prepare('SELECT * FROM products WHERE id = ?').get(publicId), snapshot);
+
+    db.close();
+    const reopened = openDatabase(file);
+    try {
+      assert.deepEqual(reopened.prepare('SELECT * FROM products WHERE id = ?').get(publicId), snapshot);
+      const response = await createApp(reopened)(new Request(origin + '/api/v1/products'));
+      assert.equal((await response.json()).total, 0);
+    } finally {
+      reopened.close();
+    }
+  } finally {
+    if (db.isOpen) db.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('recusa arquivamento de quem não tem acesso e distingue ID inválido de ID inexistente', async (t) => {
+  const { db, call, admin, auth } = await fixture(t);
+  const product = db.prepare("INSERT INTO products (name, description) VALUES ('Amostra', 'Preservar') RETURNING id").get();
+  const route = '/admin/products/' + product.id;
+  const method = 'DELETE';
+  assert.equal((await call(route, { method })).status, 401);
+  assert.equal((await call(route, { method, cookie: await auth('viewer') })).status, 403);
+  assert.equal((await call(route, { method, cookie: admin, from: 'https://outra.test' })).status, 403);
+  assert.equal((await call('/admin/products/nao-numero', { method, cookie: admin })).status, 400);
+  assert.equal((await call('/admin/products/200', { method, cookie: admin })).status, 404);
+  assert.equal(db.prepare('SELECT archived_at FROM products WHERE id = ?').get(product.id).archived_at, null);
+});

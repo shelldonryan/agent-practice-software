@@ -160,3 +160,35 @@ it('publica e volta a rascunho, repetindo o mesmo status após falha de resposta
   expect(screen.getByText('Rascunho')).toBeTruthy();
   expect(statuses).toEqual(['published', 'published', 'draft']);
 });
+
+it('pede confirmação para arquivar e permite cancelar e repetir uma falha', async () => {
+  let attempts = 0;
+  const fetchMock = vi.fn((path: string, init?: RequestInit) => {
+    if (path.endsWith('/session')) return respond(account);
+    if (init?.method === 'DELETE') {
+      attempts += 1;
+      expect(path).toBe('/api/v1/admin/products/1');
+      if (attempts === 1) return Promise.reject(new Error('offline'));
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
+    if (path.endsWith('/products/1')) return respond(draft);
+    return respond(attempts > 1 ? { ...pager, total: 0, items: [] } : pager);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  render(<AdminPanel />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Manta' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Arquivar produto' }));
+  expect(screen.getByRole('heading', { name: 'Arquivar Manta?' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(attempts).toBe(0);
+  expect(screen.queryByRole('button', { name: 'Confirmar arquivamento' })).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Arquivar produto' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar arquivamento' }));
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Arquivar Manta?' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar arquivar novamente' }));
+  expect(await screen.findByText('Produto arquivado.')).toBeTruthy();
+  expect(await screen.findByText('Ainda não há produtos cadastrados.')).toBeTruthy();
+  expect(attempts).toBe(2);
+});

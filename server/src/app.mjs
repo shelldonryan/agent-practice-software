@@ -1,7 +1,7 @@
 import { adminProducts, publishedProducts } from './catalog.mjs';
 import { createAuth, requireAdmin } from './auth.mjs';
 import { errorResponse, HttpError, json, pagination, readJson, requireOrigin } from './http.mjs';
-import { createProduct, findProduct, parseProductId, updateProduct } from './products.mjs';
+import { archiveProduct, createProduct, findProduct, parseProductId, updateProduct } from './products.mjs';
 
 export function createApp(db, {
   origin = 'http://127.0.0.1:5173',
@@ -50,6 +50,12 @@ export function createApp(db, {
             const input = await readJson(request);
             requireAdmin(auth.session(request).account);
             return json(updateProduct(db, id, input));
+          }
+          if (productRoute && request.method === 'DELETE') {
+            requireAdmin(auth.session(request).account);
+            requireOrigin(request, origin);
+            archiveProduct(db, parseProductId(productRoute[1]));
+            return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
           }
           return errorResponse(404, 'NOT_FOUND', 'Rota não encontrada.');
         }

@@ -25,3 +25,9 @@
 - Status: active
 - Decisão: `PATCH /api/v1/admin/products/:id` aceita `status` igual a `draft` ou `published`. Qualquer resultado publicado valida o registro inteiro. Retirar da publicação pode ocultar registro legado antes da correção dos dados.
 - Justificativa: há uma única regra de atualização e a loja pode retirar imediatamente um produto com dados inválidos.
+
+### AD-005 — Remoção por arquivamento
+
+- Status: active
+- Decisão: DELETE administrativo registra `products.archived_at` em UTC. Leituras e edições usuais só acessam produtos ativos. Repetir DELETE em um produto já arquivado responde 204 e preserva a data. O painel exige confirmação.
+- Justificativa: a loja pode retirar um produto da gestão e da oferta sem descartar seu histórico.

@@ -7,9 +7,9 @@ export function publishedProducts(db, { page, pageSize, offset }) {
   return transaction(db, 'read', () => {
     const items = db.prepare(`
       SELECT ${publicFields} FROM products
-      WHERE status = 'published' ORDER BY id DESC LIMIT ? OFFSET ?
+      WHERE status = 'published' AND archived_at IS NULL ORDER BY id DESC LIMIT ? OFFSET ?
     `).all(pageSize, offset);
-    const { total } = db.prepare("SELECT count(*) AS total FROM products WHERE status = 'published'").get();
+    const { total } = db.prepare("SELECT count(*) AS total FROM products WHERE status = 'published' AND archived_at IS NULL").get();
     return { items, page, pageSize, total };
   });
 }
@@ -17,9 +17,9 @@ export function publishedProducts(db, { page, pageSize, offset }) {
 export function adminProducts(db, { page, pageSize, offset }) {
   return transaction(db, 'read', () => {
     const items = db.prepare(`
-      SELECT ${adminFields} FROM products ORDER BY id DESC LIMIT ? OFFSET ?
+      SELECT ${adminFields} FROM products WHERE archived_at IS NULL ORDER BY id DESC LIMIT ? OFFSET ?
     `).all(pageSize, offset);
-    const { total } = db.prepare('SELECT count(*) AS total FROM products').get();
+    const { total } = db.prepare('SELECT count(*) AS total FROM products WHERE archived_at IS NULL').get();
     return { items, page, pageSize, total };
   });
 }

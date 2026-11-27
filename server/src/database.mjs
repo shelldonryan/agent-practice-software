@@ -47,6 +47,12 @@ const migrations = [
   ) STRICT;
   CREATE INDEX product_creations_expiry ON product_creations(expires_at);
   `,
+  `
+  ALTER TABLE products ADD COLUMN archived_at TEXT;
+  DROP INDEX products_status_id;
+  CREATE INDEX products_active_status_id ON products (status, id DESC) WHERE archived_at IS NULL;
+  CREATE INDEX products_active_id ON products (id DESC) WHERE archived_at IS NULL;
+  `,
 ];
 
 export const databasePath = () => process.env.CATALOG_DB_PATH

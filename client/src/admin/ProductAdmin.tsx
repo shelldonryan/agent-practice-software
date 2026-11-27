@@ -11,6 +11,7 @@ export default function ProductAdmin({ onUnauthorized }: { onUnauthorized: () =>
   const [products, setProducts] = useState<AdminPage | null>(null);
   const [error, setError] = useState('');
   const [view, setView] = useState<View>({ type: 'list' });
+  const [listNotice, setListNotice] = useState('');
 
   useEffect(() => {
     if (view.type !== 'list') return;
@@ -32,6 +33,7 @@ export default function ProductAdmin({ onUnauthorized }: { onUnauthorized: () =>
   }
 
   function goBack() {
+    setListNotice('');
     load(request.page);
     setView({ type: 'list' });
   }
@@ -46,6 +48,11 @@ export default function ProductAdmin({ onUnauthorized }: { onUnauthorized: () =>
     return <ProductDetail
       id={view.id} notice={view.notice} onBack={goBack} onUnauthorized={onUnauthorized}
       onEdit={(product) => setView({ type: 'edit', product })}
+      onArchived={() => {
+        setListNotice('Produto arquivado.');
+        load(1);
+        setView({ type: 'list' });
+      }}
     />;
   }
   if (view.type === 'edit') {
@@ -60,6 +67,7 @@ export default function ProductAdmin({ onUnauthorized }: { onUnauthorized: () =>
   return (
     <section aria-labelledby="admin-products-title">
       <h2 id="admin-products-title">Produtos</h2>
+      {listNotice && <p role="status">{listNotice}</p>}
       <div className="admin-actions">
         <button className="cta-link" type="button" onClick={() => setView({ type: 'new' })}>Novo produto</button>
       </div>
