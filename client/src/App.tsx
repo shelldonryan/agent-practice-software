@@ -1,7 +1,9 @@
+import AdminPanel from './admin/AdminPanel';
 import CallToAction from './components/CallToAction';
 import ProductSection from './components/ProductSection';
 
 export default function App() {
+  if (/^\/admin\/?$/.test(window.location.pathname)) return <AdminPanel />;
   return (
     <>
       <header className="header"><div className="shell header-inner"><a className="brand" href="#inicio" aria-label="Casa Aurora, início"><span className="brand-mark" aria-hidden="true">✳</span><span>casa <strong>aurora</strong></span></a><nav aria-label="Navegação principal"><a href="#produtos">Produtos</a><a href="#sobre">Sobre</a><a href="#contato">Contato</a></nav></div></header>

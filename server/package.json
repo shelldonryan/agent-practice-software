@@ -5,7 +5,8 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node src/index.mjs",
-    "test": "node --test",
-    "seed": "node src/seed.mjs"
+    "test": "node --test --test-isolation=none",
+    "seed": "node src/seed.mjs",
+    "account": "node src/account.mjs"
   }
 }

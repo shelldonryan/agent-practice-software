@@ -13,3 +13,18 @@ O arquivo SQLite padrão fica em `server/data/catalog.sqlite`. Para usar um banc
 ## Verificação
 
 `npm test --prefix server`, `npm test --prefix client`, `npm run lint --prefix client` e `npm run build --prefix client`.
+
+## Acesso ao painel
+
+Acesse `/admin` na mesma origem indicada pelo Vite. Crie ou redefina uma conta passando a senha pela entrada padrão ao comando abaixo. Em Bash, a entrada de senha fica oculta.
+
+```bash
+read -rs -p 'Senha do painel: ' senha
+printf '\n'
+printf '%s' "$senha" | npm run account --prefix server -- gerente@example.com admin
+unset senha
+```
+
+Use uma senha com pelo menos 12 caracteres. A função `viewer` pode iniciar sessão e recebe acesso negado no painel. Usar novamente o comando com o mesmo e-mail atualiza a senha e encerra as sessões anteriores dessa conta.
+
+Defina `APP_ORIGIN` ao iniciar a API se a origem do Vite mudar. O padrão é `http://127.0.0.1:5173`.

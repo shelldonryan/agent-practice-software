@@ -9,14 +9,53 @@ export function errorResponse(status, code, message, headers) {
 }
 
 export class HttpError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, headers) {
     super(message);
     this.status = status;
     this.code = code;
+    this.headers = headers;
   }
 }
 
 export const validationError = (message) => new HttpError(400, 'VALIDATION_ERROR', message);
+
+export function requireOrigin(request, origin) {
+  if (request.headers.get('Origin') !== origin) {
+    throw new HttpError(403, 'ORIGIN_FORBIDDEN', 'Origem da requisição não autorizada.');
+  }
+}
+
+export async function readJson(request) {
+  const limit = 16384;
+  if (!/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type') ?? '') || !request.body) {
+    throw validationError('Envie um objeto JSON.');
+  }
+  if (Number(request.headers.get('Content-Length')) > limit) {
+    throw validationError('O corpo da requisição excede o limite.');
+  }
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) throw validationError('O corpo da requisição excede o limite.');
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  try {
+    const body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new Error();
+    return body;
+  } catch {
+    throw validationError('O corpo deve ser um objeto JSON válido.');
+  }
+}
 
 function pageNumber(query, key, fallback) {
   const values = query.getAll(key);
@@ -53,6 +92,7 @@ export function requestListener(app) {
         ...(hasBody ? { body: Readable.toWeb(incoming), duplex: 'half' } : {}),
       });
       const response = await app(request, { address: incoming.socket.remoteAddress });
+      if (!incoming.complete) incoming.resume();
       const headers = Object.fromEntries(response.headers);
       const cookies = response.headers.getSetCookie();
       if (cookies.length) headers['set-cookie'] = cookies;

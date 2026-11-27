@@ -13,3 +13,9 @@
 - Status: active
 - Decisão: `server/` usa Node 24 e SQLite via `node:sqlite`, com migrações versionadas. Produtos usam ID inteiro crescente, status inicial `draft`, preço opcional em centavos e imagem opcional. A API pública usa `/api/v1/products`, lista apenas `published` em ordem decrescente de ID e usa mesma origem no navegador. A loja de demonstração usa BRL.
 - Justificativa: preserva o contrato proposto no PRD e permite desenvolver API e interface juntas sem compartilhar acesso ao arquivo SQLite.
+
+### AD-003 — Administração do catálogo
+
+- Status: active
+- Decisão: o painel `/admin` usa contas locais de operador com papéis `admin` e `viewer`, sessão de oito horas e origem exata para escritas. Nome e descrição são obrigatórios em ambos os status. Valores opcionais em BRL e referências HTTPS ou imagens locais de demonstração são aceitos. O cadastro administrativo aceita uma chave de idempotência por conta.
+- Justificativa: para uma loja, o provisionamento por operador reduz o escopo de acesso. O formulário e a API compartilham o contrato do catálogo e permitem retentativa segura.

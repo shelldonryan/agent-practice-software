@@ -17,6 +17,25 @@ const migrations = [
   ) STRICT;
   CREATE INDEX products_status_id ON products (status, id DESC);
   `,
+  `
+  CREATE TABLE accounts (
+    id INTEGER PRIMARY KEY,
+    email TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('admin', 'viewer'))
+  ) STRICT;
+  CREATE TABLE sessions (
+    token_hash TEXT PRIMARY KEY,
+    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX sessions_account_id ON sessions (account_id);
+  CREATE TABLE login_limits (
+    bucket TEXT PRIMARY KEY,
+    attempts INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+  ) STRICT;
+  `,
 ];
 
 export const databasePath = () => process.env.CATALOG_DB_PATH
@@ -38,7 +57,7 @@ export function openDatabase(path = databasePath()) {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   try {
-    db.exec('PRAGMA busy_timeout = 5000');
+    db.exec('PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON');
     transaction(db, 'write', () => {
       const version = db.prepare('PRAGMA user_version').get().user_version;
       if (version > migrations.length) throw new Error('Versão do catálogo incompatível.');

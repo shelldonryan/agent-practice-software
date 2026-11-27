@@ -19,7 +19,7 @@ test('listagem pública só conta publicados e retorna campos públicos na ordem
   const db = openDatabase(':memory:');
   t.after(() => db.close());
   sample(db);
-  const response = list(createApp(db));
+  const response = await list(createApp(db));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     items: [
@@ -34,14 +34,14 @@ test('limita páginas consultadas e responde 200 quando não há itens', async (
   const db = openDatabase(':memory:');
   t.after(() => db.close());
   const app = createApp(db);
-  assert.deepEqual(await list(app).json(), { items: [], page: 1, pageSize: 20, total: 0 });
+  assert.deepEqual(await (await list(app)).json(), { items: [], page: 1, pageSize: 20, total: 0 });
   sample(db);
-  const secondPage = await list(app, '?page=2&pageSize=1').json();
+  const secondPage = await (await list(app, '?page=2&pageSize=1')).json();
   assert.deepEqual(secondPage.items.map((product) => product.id), [1]);
-  assert.deepEqual(await list(app, '?page=3&pageSize=1').json(), {
+  assert.deepEqual(await (await list(app, '?page=3&pageSize=1')).json(), {
     items: [], page: 3, pageSize: 1, total: 2,
   });
-  assert.equal(list(app, '?pageSize=100').status, 200);
+  assert.equal((await list(app, '?pageSize=100')).status, 200);
 });
 
 test('rejeita parâmetros ambíguos, fracionários ou fora dos limites', async (t) => {
@@ -49,7 +49,7 @@ test('rejeita parâmetros ambíguos, fracionários ou fora dos limites', async (
   t.after(() => db.close());
   const app = createApp(db);
   for (const query of ['?page=0', '?page=1.5', '?page=1&page=2', '?page=9007199254740991', '?pageSize=101', '?pageSize=']) {
-    const response = list(app, query);
+    const response = await list(app, query);
     assert.equal(response.status, 400, query);
     assert.equal((await response.json()).error.code, 'VALIDATION_ERROR');
   }
@@ -61,19 +61,20 @@ test('migra banco novo e mantém produtos ao reabrir banco já migrado', async (
   const path = join(directory, 'catalog.sqlite');
   const fresh = openDatabase(path);
   sample(fresh);
-  const before = await list(createApp(fresh)).json();
+  const version = fresh.prepare('PRAGMA user_version').get().user_version;
+  const before = await (await list(createApp(fresh))).json();
   fresh.close();
   const reopened = openDatabase(path);
   t.after(() => reopened.close());
-  assert.equal(reopened.prepare('PRAGMA user_version').get().user_version, 1);
-  assert.deepEqual(await list(createApp(reopened)).json(), before);
+  assert.equal(reopened.prepare('PRAGMA user_version').get().user_version, version);
+  assert.deepEqual(await (await list(createApp(reopened))).json(), before);
 });
 
 test('reporta falha de banco sem expor detalhes internos', async () => {
   const db = openDatabase(':memory:');
   const app = createApp(db);
   db.close();
-  const response = list(app);
+  const response = await list(app);
   assert.equal(response.status, 500);
   assert.deepEqual(await response.json(), {
     error: { code: 'INTERNAL_ERROR', message: 'Não foi possível atender à consulta.' },
