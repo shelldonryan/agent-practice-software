@@ -33,7 +33,7 @@ flowchart LR
 
 | Front | What changes |
 | --- | --- |
-| domain | Nenhum domínio implementado anteriormente é alterado. |
+| domain | Nenhum domínio implementado anteriormente é alterado; a base do cliente segue AD-001. |
 | stored data | Nada a migrar; os exemplos são locais e estáticos. |
 | readers | A página inicial apresenta os exemplos locais; a integração futura do catálogo está fora do escopo. |
 
