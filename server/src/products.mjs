@@ -20,8 +20,8 @@ export function findProduct(db, id) {
   return product;
 }
 
-function assertFields(input) {
-  if (Object.keys(input).some((field) => !fieldNames.has(field))) {
+function assertFields(input, allowStatus = false) {
+  if (Object.keys(input).some((field) => !fieldNames.has(field) && !(allowStatus && field === 'status'))) {
     throw validationError('A requisição contém campos de produto desconhecidos.');
   }
 }
@@ -92,21 +92,27 @@ export function createProduct(db, input, { accountId, key, now }) {
 }
 
 export function updateProduct(db, id, input) {
-  assertFields(input);
+  assertFields(input, true);
   const fields = Object.keys(input);
   if (fields.length === 0) throw validationError('Informe pelo menos um campo para editar.');
+  if (Object.hasOwn(input, 'status') && input.status !== 'draft' && input.status !== 'published') {
+    throw validationError('Use draft ou published como status do produto.');
+  }
 
   return transaction(db, 'write', () => {
     const current = findProduct(db, id);
-    const normalized = normalizeProduct({ ...current, ...input });
-    const values = { ...current };
-    for (const field of fields) values[field] = normalized[field];
+    const productFields = fields.filter((field) => field !== 'status');
+    const values = { ...current, status: input.status ?? current.status };
+    if (productFields.length > 0 || values.status === 'published') {
+      const normalized = normalizeProduct({ ...current, ...input });
+      for (const field of productFields) values[field] = normalized[field];
+    }
     if (fields.every((field) => values[field] === current[field])) return current;
 
     return db.prepare(`
-      UPDATE products SET name = ?, description = ?, price_cents = ?, image_url = ?,
+      UPDATE products SET name = ?, description = ?, price_cents = ?, image_url = ?, status = ?,
         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       WHERE id = ? RETURNING ${adminFields}
-    `).get(values.name, values.description, values.priceCents, values.imageUrl, id);
+    `).get(values.name, values.description, values.priceCents, values.imageUrl, values.status, id);
   });
 }

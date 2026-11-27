@@ -132,3 +132,31 @@ it('edita somente os campos modificados e oferece retentativa quando falha', asy
     { description: 'Descrição atualizada', imageUrl: null },
   ]);
 });
+
+it('publica e volta a rascunho, repetindo o mesmo status após falha de resposta', async () => {
+  let product = { ...draft };
+  const statuses: string[] = [];
+  vi.stubGlobal('fetch', vi.fn((path: string, init?: RequestInit) => {
+    if (path.endsWith('/session')) return respond(account);
+    if (init?.method === 'PATCH') {
+      const { status } = JSON.parse(String(init.body));
+      statuses.push(status);
+      product = { ...product, status };
+      if (statuses.length === 1) return Promise.reject(new Error('resposta perdida'));
+      return respond(product);
+    }
+    if (path.endsWith('/products/1')) return respond(product);
+    return respond(pager);
+  }));
+  render(<AdminPanel />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Manta' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Publicar produto' }));
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+  expect(await screen.findByText('Produto publicado.')).toBeTruthy();
+  expect(screen.getByText('Publicado')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Voltar a rascunho' }));
+  expect(await screen.findByText('Produto voltou a rascunho.')).toBeTruthy();
+  expect(screen.getByText('Rascunho')).toBeTruthy();
+  expect(statuses).toEqual(['published', 'published', 'draft']);
+});

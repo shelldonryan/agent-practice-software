@@ -19,3 +19,9 @@
 - Status: active
 - Decisão: o painel `/admin` usa contas locais de operador com papéis `admin` e `viewer`, sessão de oito horas e origem exata para escritas. Nome e descrição são obrigatórios em ambos os status. Valores opcionais em BRL e referências HTTPS ou imagens locais de demonstração são aceitos. O cadastro administrativo aceita uma chave de idempotência por conta.
 - Justificativa: para uma loja, o provisionamento por operador reduz o escopo de acesso. O formulário e a API compartilham o contrato do catálogo e permitem retentativa segura.
+
+### AD-004 — Visibilidade do catálogo
+
+- Status: active
+- Decisão: `PATCH /api/v1/admin/products/:id` aceita `status` igual a `draft` ou `published`. Qualquer resultado publicado valida o registro inteiro. Retirar da publicação pode ocultar registro legado antes da correção dos dados.
+- Justificativa: há uma única regra de atualização e a loja pode retirar imediatamente um produto com dados inválidos.

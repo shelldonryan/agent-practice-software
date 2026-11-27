@@ -128,7 +128,7 @@ test('edição inválida ou não autorizada conserva o registro, incluindo produ
   const original = await (await call('/admin/products', { method: 'POST', cookie: admin, body: input })).json();
   const path = '/admin/products/' + original.id;
   const method = 'PATCH';
-  for (const invalid of [{}, { status: 'published' }, { priceCents: 599, name: ' \t' }, { priceCents: -1 }]) {
+  for (const invalid of [{}, { unknown: true }, { priceCents: 599, name: ' \t' }, { priceCents: -1 }]) {
     assert.equal((await call(path, { method, cookie: admin, body: invalid })).status, 400);
   }
   assert.equal((await call(path, { method, cookie: admin, raw: '{' })).status, 400);
@@ -146,4 +146,64 @@ test('edição inválida ou não autorizada conserva o registro, incluindo produ
   assert.equal(repaired.status, 'published');
   assert.equal(repaired.priceCents, 100);
   assert.equal(repaired.imageUrl, null);
+});
+
+test('publica e retira da listagem, preservando o status ao reabrir o banco e ao repetir a ação', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'aurora-publish-'));
+  const file = join(directory, 'catalog.sqlite');
+  const { db, call, admin, auth } = await fixture(t, file);
+  try {
+    const draft = await (await call('/admin/products', { method: 'POST', cookie: admin, body: { name: 'Vaso', description: 'Teste' } })).json();
+    const path = '/admin/products/' + draft.id;
+    const publish = { method: 'PATCH', cookie: admin, body: { status: 'published' } };
+    assert.equal((await call(path, { ...publish, cookie: undefined })).status, 401);
+    assert.equal((await call(path, { ...publish, cookie: await auth('viewer') })).status, 403);
+    assert.equal((await call(path, { ...publish, from: 'https://outra.test' })).status, 403);
+    assert.deepEqual((await (await call('/products')).json()).items, []);
+
+    const published = await (await call(path, publish)).json();
+    assert.equal(published.status, 'published');
+    assert.deepEqual(await (await call(path, publish)).json(), published);
+    const publicRequest = new Request(origin + '/api/v1/products');
+    const firstReopen = openDatabase(file);
+    assert.deepEqual((await (await createApp(firstReopen)(publicRequest)).json()).items.map((product) => product.id), [draft.id]);
+    firstReopen.close();
+
+    const draftAgain = await (await call(path, { ...publish, body: { status: 'draft' } })).json();
+    assert.equal(draftAgain.status, 'draft');
+    assert.deepEqual((await (await call('/products')).json()).items, []);
+    db.close();
+    const reopened = openDatabase(file);
+    try {
+      assert.equal(reopened.prepare('SELECT status FROM products WHERE id = ?').get(draft.id).status, 'draft');
+    } finally {
+      reopened.close();
+    }
+  } finally {
+    if (db.isOpen) db.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('valida a publicação de forma atômica e permite ocultar registro legado antes de corrigir seus dados', async (t) => {
+  const { db, call, admin } = await fixture(t);
+  const item = db.prepare(`INSERT INTO products (name, description, image_url)
+    VALUES ('Vaso', 'Teste', 'http://example.com/legado.png') RETURNING id`).get();
+  const path = '/admin/products/' + item.id;
+  const options = { method: 'PATCH', cookie: admin };
+  for (const body of [
+    { status: 'invalid' }, { status: 'published' }, { status: 'published', name: '', imageUrl: null },
+    { status: 'published', priceCents: -1, imageUrl: null },
+  ]) {
+    assert.equal((await call(path, { ...options, body })).status, 400);
+  }
+  assert.equal((await (await call(path, { cookie: admin })).json()).status, 'draft');
+  assert.deepEqual((await (await call('/products')).json()).items, []);
+  const repaired = await (await call(path, { ...options, body: { status: 'published', imageUrl: null } })).json();
+  assert.equal(repaired.status, 'published');
+  assert.equal(repaired.imageUrl, null);
+
+  db.prepare("UPDATE products SET image_url = 'http://example.com/legado.png' WHERE id = ?").run(item.id);
+  assert.equal((await call(path, { ...options, body: { status: 'draft' } })).status, 200);
+  assert.deepEqual((await (await call('/products')).json()).items, []);
 });

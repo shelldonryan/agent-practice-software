@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { ApiError, editProduct, errorMessage, saveDraft, type AdminProduct, type ProductInput } from '../services/adminClient';
+import { ApiError, canRetry, editProduct, errorMessage, saveDraft, type AdminProduct, type ProductInput } from '../services/adminClient';
 import { parsePrice, priceFieldValue } from '../services/money';
 
 type Props = {
@@ -56,7 +56,7 @@ export default function ProductForm({ initial, onSaved, onBack, onUnauthorized }
       if (failure instanceof ApiError && failure.status === 401) onUnauthorized();
       else {
         setError(errorMessage(failure));
-        setRetry(!(failure instanceof ApiError) || failure.status === 0 || failure.status >= 500);
+        setRetry(canRetry(failure));
       }
     } finally {
       setPending(false);

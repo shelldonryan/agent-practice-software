@@ -43,6 +43,10 @@ export function errorMessage(error: unknown) {
   return error instanceof ApiError ? error.message : 'Não foi possível concluir a operação.';
 }
 
+export function canRetry(error: unknown) {
+  return !(error instanceof ApiError) || error.status === 0 || error.status >= 500;
+}
+
 export type ProductInput = Pick<Product, 'name' | 'description' | 'priceCents' | 'imageUrl'>;
 
 export const getProduct = (id: number, signal: AbortSignal) =>
@@ -52,7 +56,7 @@ export const saveDraft = (input: ProductInput, key: string) => api<AdminProduct>
   headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
   body: JSON.stringify(input),
 });
-export const editProduct = (id: number, input: Partial<ProductInput>) => api<AdminProduct>(`/admin/products/${id}`, {
+export const editProduct = (id: number, input: Partial<ProductInput & Pick<AdminProduct, 'status'>>) => api<AdminProduct>(`/admin/products/${id}`, {
   method: 'PATCH',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(input),
