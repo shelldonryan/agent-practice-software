@@ -59,6 +59,16 @@ it('oferece retentativa na consulta e solicita login se a sessão expirou', asyn
   expect(screen.getByRole('alert').textContent).toMatch(/sessão expirou/i);
 });
 
+it('anuncia carregamento e lista vazia ao consultar produtos', async () => {
+  let finish: (response: Response) => void = () => {};
+  const pendingList = new Promise<Response>((resolve) => { finish = resolve; });
+  vi.stubGlobal('fetch', vi.fn((path: string) => path.endsWith('/session') ? respond(account) : pendingList));
+  render(<AdminPanel />);
+  expect(await screen.findByText('Carregando produtos…')).toBeTruthy();
+  finish(Response.json({ ...pager, total: 0, items: [] }));
+  expect(await screen.findByText('Ainda não há produtos cadastrados.')).toBeTruthy();
+});
+
 it('cadastra um rascunho, repete a mesma chave se a resposta falhar e mostra seus dados', async () => {
   const product = { ...draft, id: 8, name: 'Luminária', description: 'Luz de leitura', priceCents: 1250 };
   const postKeys: Array<string | null> = [];
