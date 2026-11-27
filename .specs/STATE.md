@@ -31,3 +31,9 @@
 - Status: active
 - Decisão: DELETE administrativo registra `products.archived_at` em UTC. Leituras e edições usuais só acessam produtos ativos. Repetir DELETE em um produto já arquivado responde 204 e preserva a data. O painel exige confirmação.
 - Justificativa: a loja pode retirar um produto da gestão e da oferta sem descartar seu histórico.
+
+### AD-006 — Operação e recuperação
+
+- Status: active
+- Decisão: produção executa um processo Node com TLS e origem única. O SQLite reside em volume privado externo ao repositório. O procedimento usa backup diário com sete cópias e teste mensal de restauração em arquivo separado. Restaurar invalida sessões da cópia.
+- Justificativa: a topologia mantém o isolamento do SQLite e permite testar a recuperação do catálogo antes da liberação.

@@ -7,6 +7,8 @@
     "start": "node src/index.mjs",
     "test": "node --test --test-isolation=none",
     "seed": "node src/seed.mjs",
-    "account": "node src/account.mjs"
+    "account": "node src/account.mjs",
+    "backup": "node src/backupCommand.mjs backup",
+    "restore": "node src/backupCommand.mjs restore"
   }
 }

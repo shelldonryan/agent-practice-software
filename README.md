@@ -28,3 +28,18 @@ unset senha
 Use uma senha com pelo menos 12 caracteres. A função `viewer` pode iniciar sessão e recebe acesso negado no painel. Usar novamente o comando com o mesmo e-mail atualiza a senha e encerra as sessões anteriores dessa conta.
 
 Defina `APP_ORIGIN` ao iniciar a API se a origem do Vite mudar. O padrão é `http://127.0.0.1:5173`.
+
+## Backup e restauração
+
+Execute um backup diário para armazenamento privado separado do volume do catálogo e mantenha sete cópias diárias. Uma vez por mês, restaure uma cópia em um arquivo novo e inicie uma instância de teste apontando para ele. Confira a listagem pública e a sessão administrativa. Registre a data da verificação e o resultado.
+
+Os comandos criam arquivos novos. O backup usa a API de snapshot do SQLite. A restauração aplica as migrações e invalida as sessões somente na cópia restaurada.
+
+```bash
+CATALOG_DB_PATH=/var/lib/casa-aurora/catalog.sqlite \
+  npm run --silent backup --prefix server -- /backups/casa-aurora/catalog-2026-11-27.sqlite
+npm run --silent restore --prefix server -- /backups/casa-aurora/catalog-2026-11-27.sqlite \
+  /var/lib/casa-aurora-teste/recuperado.sqlite
+```
+
+Após sucesso, a saída do comando informa o total de produtos verificados, incluindo rascunhos e arquivados. Nunca use o arquivo ativo como destino de restauração.
