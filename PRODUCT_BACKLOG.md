@@ -5,6 +5,21 @@
 
 A numeração indica a ordem sugerida dentro das etapas do PRD. Os itens da primeira entrega são prioritários; as etapas futuras e sua ordem devem ser reavaliadas após a validação da página visual. Dependências indicam pré-requisitos, não uma obrigação de executar todos os itens anteriores.
 
+## Agrupamento para execução com tlc-spec-lean
+
+Cada linha representa uma entrega com resultado verificável de ponta a ponta. O agrupamento mantém os IDs e critérios de cada item e leva a API e sua interface para o mesmo plano quando elas servem à mesma jornada.
+
+| Ordem proposta | Entrega | Itens | Resultado e condição para iniciar |
+| --- | --- | --- | --- |
+| 1 | Fechamento da landing page visual | PB-04, sobre PB-01 a PB-03 | O visitante chega aos produtos pelo CTA inicial. PB-01 a PB-03 já estão no código e entram na validação da página completa em 320, 768 e 1440 px e por teclado. [Plano do PB-04](.specs/features/pb-04/plan.md) e [revisão anterior](.specs/features/pb-01/review.md). |
+| 2 | Catálogo público integrado | PB-05 e PB-11 | O visitante consulta produtos publicados, inclusive as próximas páginas. O mesmo plano fixa o contrato público e o verifica pelo consumo real na landing page. Pode usar um banco de teste com rascunhos e publicados. Inicia após a validação da página visual e a confirmação do modelo e do contrato público. |
+| 3 | Acesso ao painel e manutenção de rascunhos | PB-06, PB-07, PB-08, PB-12 e PB-13 | Uma pessoa autorizada entra no painel, localiza, cadastra e edita produtos. A primeira fatia usa login e consulta protegida e as seguintes ampliam para consulta individual, cadastro e edição. Depende da persistência de PB-05 e da definição de acesso, provisionamento, recuperação, campos comerciais e validação de produtos publicados exigida pelo PB-08. |
+| 4 | Publicação pelo painel | PB-09 e PB-14 | Uma pessoa autorizada publica ou volta a rascunho e confere a próxima consulta pública. O plano verifica a mesma regra de publicação nas mudanças de status e nas edições que mantêm o produto publicado. Depende dos grupos 2 e 3 e das regras confirmadas de publicação. |
+| 5 | Remoção pelo painel | PB-10 e PB-15 | Uma pessoa autorizada confirma a remoção e recebe o resultado correspondente à política aprovada. A API e a interface aplicam a mesma política. Depende do grupo 3 e da escolha entre exclusão permanente e arquivamento. |
+| 6 | Preparação para produção | PB-16 e PB-17 | A aplicação pode ser validada com armazenamento persistente, restauração testada, HTTPS, rotas verificadas e registros sem segredos. Depende da persistência do grupo 2, do acesso protegido do grupo 3 e das decisões de hospedagem, origem e backup. A restauração é verificada antes da liberação. |
+
+Os grupos 2 a 6 são propostas para o planejamento após a validação da landing page visual. A prioridade do painel será confirmada nessa transição. A ordem entre publicação e remoção é uma preferência de entrega, e ambas dependem da preparação de produtos no grupo 3.
+
 ## Primeira entrega — página visual
 
 Os critérios a seguir aplicam-se às partes da página criadas ou alteradas por **PB-01 a PB-04**: em 320, 768 e 1440 px o conteúdo é legível e utilizável sem rolagem horizontal indesejada; a estrutura é semântica, com títulos hierárquicos; controles têm nomes descritivos, operação por teclado e foco visível; imagens relevantes têm texto alternativo; links e botões apresentam estados visíveis de interação e foco. Elementos repetidos usam componentes reutilizáveis. O conteúdo é provisório e substituível, com imagens de uso autorizado. A página completa deve ser revisada nesses tamanhos e por teclado. [PRD, RF-01 a RF-05, RNF-01 a RNF-04, §§ 4 e 12]
