@@ -2,8 +2,8 @@
 
 **Approved**: 2026-11-27 - user: "Aprovo o plano em .specs/features/pb-04/plan.md. Implemente o PB-04 com $tlc-spec-lean."
 **Settled mid-build:** none
-**Review:** pending
-**Fix pass:** pending
+**Review:** sent at 6711a66
+**Fix pass:** done - no changes needed
 
 ## Problem
 
