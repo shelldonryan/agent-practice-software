@@ -36,6 +36,17 @@ const migrations = [
     expires_at INTEGER NOT NULL
   ) STRICT;
   `,
+  `
+  CREATE TABLE product_creations (
+    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    request_key TEXT NOT NULL,
+    request_hash TEXT NOT NULL,
+    response TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    PRIMARY KEY (account_id, request_key)
+  ) STRICT;
+  CREATE INDEX product_creations_expiry ON product_creations(expires_at);
+  `,
 ];
 
 export const databasePath = () => process.env.CATALOG_DB_PATH

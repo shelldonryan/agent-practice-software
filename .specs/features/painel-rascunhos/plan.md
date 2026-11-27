@@ -84,7 +84,7 @@ stateDiagram-v2
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
 | 1. Conta local | E-mail único, senha com scrypt e salt individual, sessão opaca de 8 h com hash no SQLite, cookie HttpOnly e SameSite=Strict com Secure em produção, Origem exata em operações de escrita | Provedor externo exigiria conta e integração que a loja ainda não precisa para o painel inicial. |
-| 2. Criação e edição | Campos conforme o §11 do PRD, resposta administrativa com status e datas, chave de criação por conta com resposta reproduzível | Repetir POST após falha de conexão pode duplicar o rascunho. |
+| 2. Criação e edição | Campos conforme o §11 do PRD, resposta administrativa com status e datas, chave de criação por conta com resposta reproduzível durante 24 horas | Repetir POST após falha de conexão pode duplicar o rascunho. |
 
 ## Criteria
 

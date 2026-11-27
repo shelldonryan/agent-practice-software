@@ -42,3 +42,13 @@ export const listProducts = (page: number, signal: AbortSignal) =>
 export function errorMessage(error: unknown) {
   return error instanceof ApiError ? error.message : 'Não foi possível concluir a operação.';
 }
+
+export type ProductInput = Pick<Product, 'name' | 'description' | 'priceCents' | 'imageUrl'>;
+
+export const getProduct = (id: number, signal: AbortSignal) =>
+  api<AdminProduct>(`/admin/products/${id}`, { signal });
+export const saveDraft = (input: ProductInput, key: string) => api<AdminProduct>('/admin/products', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+  body: JSON.stringify(input),
+});

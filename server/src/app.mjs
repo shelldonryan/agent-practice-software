@@ -1,6 +1,7 @@
 import { adminProducts, publishedProducts } from './catalog.mjs';
 import { createAuth, requireAdmin } from './auth.mjs';
-import { errorResponse, HttpError, json, pagination, requireOrigin } from './http.mjs';
+import { errorResponse, HttpError, json, pagination, readJson, requireOrigin } from './http.mjs';
+import { createProduct, findProduct, parseProductId } from './products.mjs';
 
 export function createApp(db, {
   origin = 'http://127.0.0.1:5173',
@@ -27,8 +28,23 @@ export function createApp(db, {
         case 'GET /api/v1/admin/products':
           requireAdmin(auth.session(request).account);
           return json(adminProducts(db, pagination(url.searchParams)));
-        default:
+        case 'POST /api/v1/admin/products': {
+          const { account } = auth.session(request);
+          requireAdmin(account);
+          requireOrigin(request, origin);
+          const input = await readJson(request);
+          requireAdmin(auth.session(request).account);
+          const key = request.headers.get('Idempotency-Key');
+          return json(createProduct(db, input, { accountId: account.id, key, now: now() }), 201);
+        }
+        default: {
+          const productRoute = /^\/api\/v1\/admin\/products\/([^/]+)$/.exec(url.pathname);
+          if (productRoute && request.method === 'GET') {
+            requireAdmin(auth.session(request).account);
+            return json(findProduct(db, parseProductId(productRoute[1])));
+          }
           return errorResponse(404, 'NOT_FOUND', 'Rota não encontrada.');
+        }
       }
     } catch (error) {
       if (error instanceof HttpError) return errorResponse(error.status, error.code, error.message, error.headers);

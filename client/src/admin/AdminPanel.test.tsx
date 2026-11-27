@@ -58,3 +58,34 @@ it('oferece retentativa na consulta e solicita login se a sessão expirou', asyn
   expect(await screen.findByRole('form', { name: 'Entrar no painel' })).toBeTruthy();
   expect(screen.getByRole('alert').textContent).toMatch(/sessão expirou/i);
 });
+
+it('cadastra um rascunho, repete a mesma chave se a resposta falhar e mostra seus dados', async () => {
+  const product = { ...draft, id: 8, name: 'Luminária', description: 'Luz de leitura', priceCents: 1250 };
+  const postKeys: Array<string | null> = [];
+  vi.stubGlobal('fetch', vi.fn((path: string, init?: RequestInit) => {
+    if (path.endsWith('/session')) return respond(account);
+    if (path.endsWith('/products/8')) return respond(product);
+    if (init?.method === 'POST') {
+      postKeys.push(new Headers(init.headers).get('Idempotency-Key'));
+      expect(JSON.parse(String(init.body))).toEqual({
+        name: 'Luminária', description: 'Luz de leitura', priceCents: 1250, imageUrl: null,
+      });
+      if (postKeys.length === 1) return Promise.reject(new Error('conexão perdida'));
+      return respond(product);
+    }
+    return respond(pager);
+  }));
+  render(<AdminPanel />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Novo produto' }));
+  fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Luminária' } });
+  fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Luz de leitura' } });
+  fireEvent.change(screen.getByLabelText(/Preço em reais/), { target: { value: '12,50' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+  expect(await screen.findByRole('heading', { name: 'Luminária' })).toBeTruthy();
+  expect(screen.getByText('Rascunho criado.')).toBeTruthy();
+  expect(screen.getByText(/R\$\s?12,50/)).toBeTruthy();
+  expect(postKeys[0]).toBeTruthy();
+  expect(postKeys).toEqual([postKeys[0], postKeys[0]]);
+});

@@ -1,14 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchCatalog, type CatalogPage, type Product } from '../services/catalogClient';
-
-const priceFormat = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-
-function formatPrice(priceCents: number) {
-  const cents = BigInt(priceCents);
-  return priceFormat.formatToParts(cents / 100n)
-    .map((part) => part.type === 'fraction' ? String(cents % 100n).padStart(2, '0') : part.value)
-    .join('');
-}
+import { formatPrice } from '../services/money';
 
 function ProductCard({ product }: { product: Product }) {
   return (

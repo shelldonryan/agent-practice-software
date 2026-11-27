@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
 import { ApiError, errorMessage, listProducts, type AdminPage } from '../services/adminClient';
+import ProductDetail, { statusLabel } from './ProductDetail';
+import ProductForm from './ProductForm';
 
-export const statusLabel = { draft: 'Rascunho', published: 'Publicado' };
+type View = { type: 'list' } | { type: 'new' } | { type: 'detail'; id: number; notice: string };
 
 export default function ProductAdmin({ onUnauthorized }: { onUnauthorized: () => void }) {
   const [request, setRequest] = useState({ page: 1 });
   const [products, setProducts] = useState<AdminPage | null>(null);
   const [error, setError] = useState('');
+  const [view, setView] = useState<View>({ type: 'list' });
 
   useEffect(() => {
+    if (view.type !== 'list') return;
     const controller = new AbortController();
     listProducts(request.page, controller.signal).then((data) => {
       if (!controller.signal.aborted) setProducts(data);
@@ -18,7 +22,7 @@ export default function ProductAdmin({ onUnauthorized }: { onUnauthorized: () =>
       else setError(errorMessage(failure));
     });
     return () => controller.abort();
-  }, [request, onUnauthorized]);
+  }, [request, view.type, onUnauthorized]);
 
   function load(page: number) {
     setProducts(null);
@@ -26,9 +30,27 @@ export default function ProductAdmin({ onUnauthorized }: { onUnauthorized: () =>
     setRequest({ page });
   }
 
+  function goBack() {
+    load(request.page);
+    setView({ type: 'list' });
+  }
+
+  if (view.type === 'new') {
+    return <ProductForm onBack={goBack} onUnauthorized={onUnauthorized} onSaved={(product) => {
+      setRequest({ page: 1 });
+      setView({ type: 'detail', id: product.id, notice: 'Rascunho criado.' });
+    }} />;
+  }
+  if (view.type === 'detail') {
+    return <ProductDetail id={view.id} notice={view.notice} onBack={goBack} onUnauthorized={onUnauthorized} />;
+  }
+
   return (
     <section aria-labelledby="admin-products-title">
       <h2 id="admin-products-title">Produtos</h2>
+      <div className="admin-actions">
+        <button className="cta-link" type="button" onClick={() => setView({ type: 'new' })}>Novo produto</button>
+      </div>
       {error && (
         <div className="admin-message">
           <p role="alert">{error}</p>
@@ -41,7 +63,9 @@ export default function ProductAdmin({ onUnauthorized }: { onUnauthorized: () =>
         <ul className="admin-products">
           {products.items.map((product) => (
             <li key={product.id}>
-              <strong>{product.name}</strong>
+              <button className="cta-link" type="button" onClick={() => setView({ type: 'detail', id: product.id, notice: '' })}>
+                {product.name}
+              </button>
               <span>{statusLabel[product.status]}</span>
             </li>
           ))}
