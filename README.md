@@ -43,3 +43,19 @@ npm run --silent restore --prefix server -- /backups/casa-aurora/catalog-2026-11
 ```
 
 Após sucesso, a saída do comando informa o total de produtos verificados, incluindo rascunhos e arquivados. Nunca use o arquivo ativo como destino de restauração.
+
+## Modo de produção
+
+Use uma instância Node com armazenamento persistente privado, fora do repositório. Gere o build com `npm ci --prefix client` e `npm run build --prefix client`. O processo entrega a landing page, o painel e a API na mesma origem HTTPS.
+
+```bash
+NODE_ENV=production \
+APP_ORIGIN=https://loja.example:8443 HOST=0.0.0.0 PORT=8443 \
+CATALOG_DB_PATH=/var/lib/casa-aurora/catalog.sqlite \
+TLS_CERT_PATH=/caminho/privado/certificado.pem TLS_KEY_PATH=/caminho/privado/chave.pem \
+npm start --prefix server
+```
+
+A origem deve corresponder ao domínio e à porta públicos. Use o certificado da hospedagem e restrinja o acesso ao volume, aos backups e à chave do certificado ao operador e ao processo que os utilizam. Em produção, o cookie da sessão exige HTTPS.
+
+Antes de disponibilizar, teste a restauração em outro arquivo e aponte a instância de verificação para ele. Confira a landing page e `GET /api/v1/products`, o login no painel e os resultados 401 sem sessão e 403 para uma conta `viewer`. Os registros de falha saem em JSON no stderr, com horário UTC, categoria, status e código.

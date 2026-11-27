@@ -7,11 +7,17 @@ export function createApp(db, {
   origin = 'http://127.0.0.1:5173',
   secureCookies = false,
   now = Date.now,
+  expectedHost,
+  serveClient,
+  logFailure = () => {},
 } = {}) {
   const auth = createAuth(db, { now, secureCookies });
   return async (request, context = {}) => {
+    const url = new URL(request.url);
+    if (expectedHost && request.headers.get('Host') !== expectedHost) {
+      return errorResponse(421, 'HOST_MISMATCH', 'Host da requisição diferente da origem configurada.');
+    }
     try {
-      const url = new URL(request.url);
       switch (`${request.method} ${url.pathname}`) {
         case 'GET /api/v1/products':
           return json(publishedProducts(db, pagination(url.searchParams)));
@@ -57,11 +63,18 @@ export function createApp(db, {
             archiveProduct(db, parseProductId(productRoute[1]));
             return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
           }
-          return errorResponse(404, 'NOT_FOUND', 'Rota não encontrada.');
+          return (await serveClient?.(request, url.pathname)) ?? errorResponse(404, 'NOT_FOUND', 'Rota não encontrada.');
         }
       }
     } catch (error) {
-      if (error instanceof HttpError) return errorResponse(error.status, error.code, error.message, error.headers);
+      if (error instanceof HttpError) {
+        if (error.status === 429) logFailure({ area: 'auth', status: 429, code: 'TOO_MANY_ATTEMPTS' });
+        return errorResponse(error.status, error.code, error.message, error.headers);
+      }
+      const area = url.pathname.startsWith('/api/v1/auth/') ? 'auth'
+        : url.pathname.startsWith('/api/v1/admin/') ? 'admin'
+        : url.pathname === '/api/v1/products' ? 'catalog' : 'web';
+      logFailure({ area, status: 500, code: 'INTERNAL_ERROR' });
       return errorResponse(500, 'INTERNAL_ERROR', 'Não foi possível atender à consulta.');
     }
   };

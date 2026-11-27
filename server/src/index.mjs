@@ -1,18 +1,37 @@
-import { createServer } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
 import { createApp } from './app.mjs';
+import { readConfig } from './config.mjs';
 import { openDatabase } from './database.mjs';
 import { requestListener } from './http.mjs';
+import { serveClient } from './production.mjs';
 
-const db = openDatabase();
-const host = process.env.HOST ?? '127.0.0.1';
-const port = Number(process.env.PORT ?? 3001);
-const origin = process.env.APP_ORIGIN ?? 'http://127.0.0.1:5173';
-const server = createServer(requestListener(createApp(db, {
-  origin,
-  secureCookies: process.env.NODE_ENV === 'production',
-})));
+const config = readConfig();
+const https = config.tls && {
+  cert: readFileSync(config.tls.certificate),
+  key: readFileSync(config.tls.key),
+  minVersion: 'TLSv1.2',
+};
+if (config.production) process.umask(process.umask() | 0o077);
+const db = openDatabase(config.database);
 
-server.listen(port, host, () => console.log(`API disponível em http://${host}:${server.address().port}`));
+const logFailure = ({ area, status, code }) => console.error(JSON.stringify({
+  at: new Date().toISOString(), area, status, code,
+}));
+const app = createApp(db, {
+  origin: config.origin,
+  secureCookies: config.production,
+  expectedHost: config.expectedHost,
+  serveClient: config.dist ? serveClient(config.dist) : undefined,
+  logFailure,
+});
+const handler = requestListener(app, { secure: config.production });
+const server = https ? createHttpsServer(https, handler) : createHttpServer(handler);
+
+server.listen(config.port, config.host, () => console.log(
+  `Aplicação disponível em ${https ? config.origin : `http://${config.host}:${server.address().port}`}`,
+));
 
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.once(signal, () => server.close(() => db.close()));

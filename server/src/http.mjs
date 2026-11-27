@@ -78,7 +78,7 @@ export function pagination(query) {
   return { page, pageSize, offset };
 }
 
-export function requestListener(app) {
+export function requestListener(app, { secure = false } = {}) {
   return async (incoming, outgoing) => {
     try {
       if (!incoming.url?.startsWith('/')) {
@@ -94,6 +94,10 @@ export function requestListener(app) {
       const response = await app(request, { address: incoming.socket.remoteAddress });
       if (!incoming.complete) incoming.resume();
       const headers = Object.fromEntries(response.headers);
+      if (secure) {
+        headers['strict-transport-security'] = 'max-age=31536000';
+        headers['x-content-type-options'] = 'nosniff';
+      }
       const cookies = response.headers.getSetCookie();
       if (cookies.length) headers['set-cookie'] = cookies;
       outgoing.writeHead(response.status, headers);
