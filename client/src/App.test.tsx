@@ -1,7 +1,21 @@
 import { render, screen, cleanup, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
-afterEach(cleanup);
+const samplePage = {
+  page: 1, pageSize: 20, total: 2,
+  items: [
+    { id: 3, name: 'Vaso', description: 'Terracota', priceCents: 2490, imageUrl: '/images/vaso.svg' },
+    { id: 1, name: 'Manta', description: 'Textura macia', priceCents: null, imageUrl: null },
+  ],
+};
+
+const pageResponse = (data: unknown) => Promise.resolve(Response.json(data));
+
+beforeEach(() => vi.stubGlobal('fetch', vi.fn(() => pageResponse(samplePage))));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 describe('apresentação da loja', () => {
   it('apresenta a identidade, a proposta e uma imagem com descrição', () => {
     render(<App />);
@@ -13,20 +27,28 @@ describe('apresentação da loja', () => {
   });
 });
 
-describe('produtos de exemplo', () => {
-  it('mostra três produtos com imagem, nome e descrição, sem preços', () => {
+describe('catálogo público', () => {
+  it('carrega produtos da API e acomoda preço e imagem ausentes', async () => {
     render(<App />);
     const section = screen.getByRole('region', { name: /peças para viver/i });
-    const cards = section.querySelectorAll('article');
-    expect(cards.length).toBeGreaterThanOrEqual(3);
-    for (const card of cards) {
-      expect(card.querySelector('h3')?.textContent).toBeTruthy();
-      expect(card.querySelector('p')?.textContent).toBeTruthy();
-      expect(card.querySelector('img')?.getAttribute('alt')).toBeTruthy();
-    }
-    expect(section.textContent).not.toMatch(/R\$|\d+[,.]\d{2}/);
-    expect(screen.getByRole('link', { name: 'Produtos' }).getAttribute('href')).toBe('#produtos');
-    expect(section.id).toBe('produtos');
+    expect(within(section).getByRole('status').textContent).toMatch(/Carregando/);
+
+    const cards = await within(section).findAllByRole('article');
+    expect(cards.map((card) => within(card).getByRole('heading', { level: 3 }).textContent))
+      .toEqual(['Vaso', 'Manta']);
+    expect(within(cards[0]).getByRole('img', { name: 'Vaso' }).getAttribute('src')).toBe('/images/vaso.svg');
+    expect(within(cards[0]).getByText('Terracota')).toBeTruthy();
+    expect(within(cards[0]).getByText(/R\$\s?24,90/)).toBeTruthy();
+    expect(within(cards[1]).getByText('Imagem indisponível')).toBeTruthy();
+    expect(within(cards[1]).queryByText(/R\$/)).toBeNull();
+    expect(fetch).toHaveBeenCalledWith('/api/v1/products?page=1', expect.objectContaining({ signal: expect.any(AbortSignal) }));
+  });
+
+  it('comunica uma primeira página vazia', async () => {
+    vi.mocked(fetch).mockImplementation(() => pageResponse({ ...samplePage, items: [], total: 0 }));
+    render(<App />);
+    expect(await screen.findByText('Ainda não há produtos publicados.')).toBeTruthy();
+    expect(screen.queryByRole('article')).toBeNull();
   });
 });
 

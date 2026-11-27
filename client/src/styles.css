@@ -23,3 +23,19 @@ nav{display:flex;align-items:center;gap:32px}nav a{text-decoration:none;font-siz
 .closing .cta-link {
   margin-top: 32px;
 }
+
+.product-card .product-placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  max-width: none;
+  padding: 1rem;
+  margin: 0;
+  color: #4c564c;
+  text-align: center;
+}
+
+.product-card .product-price {
+  color: #283529;
+  font-weight: 700;
+}
