@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { fetchCatalog, type Product } from '../services/catalogClient';
+import { fetchCatalog, type CatalogPage, type Product } from '../services/catalogClient';
 
 const priceFormat = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -26,20 +26,33 @@ function ProductCard({ product }: { product: Product }) {
 }
 
 export default function ProductSection() {
-  const [items, setItems] = useState<Product[]>([]);
+  const [request, setRequest] = useState({ page: 1 });
+  const [catalog, setCatalog] = useState<CatalogPage>({ items: [], page: 0, pageSize: 20, total: 0 });
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchCatalog(1, controller.signal).then(({ items: products }) => {
+    fetchCatalog(request.page, controller.signal).then((response) => {
       if (controller.signal.aborted) return;
-      setItems(products);
+      setCatalog((previous) => {
+        if (response.page === 1) return response;
+        const products = new Map(previous.items.map((item) => [item.id, item]));
+        for (const item of response.items) products.set(item.id, item);
+        return { ...response, items: [...products.values()] };
+      });
       setStatus('ready');
     }).catch(() => {
       if (!controller.signal.aborted) setStatus('error');
     });
     return () => controller.abort();
-  }, []);
+  }, [request]);
+
+  function load(page: number) {
+    setStatus('loading');
+    setRequest({ page });
+  }
+
+  const hasMore = catalog.page * catalog.pageSize < catalog.total;
 
   return (
     <section id="produtos" className="products shell" aria-labelledby="products-title">
@@ -51,11 +64,23 @@ export default function ProductSection() {
         <p>Uma pequena seleção de objetos pensados para fazer parte das suas histórias.</p>
       </div>
       {status === 'loading' && <p role="status">Carregando produtos…</p>}
-      {status === 'ready' && items.length === 0 && <p role="status">Ainda não há produtos publicados.</p>}
-      {status === 'error' && <p role="alert">Não foi possível carregar os produtos.</p>}
-      {items.length > 0 && <div className="product-grid">
-        {items.map((product) => <ProductCard key={product.id} product={product} />)}
+      {status === 'ready' && catalog.items.length === 0 && <p role="status">Ainda não há produtos publicados.</p>}
+      {catalog.items.length > 0 && <div className="product-grid">
+        {catalog.items.map((product) => <ProductCard key={product.id} product={product} />)}
       </div>}
+      {status === 'error' && (
+        <div className="catalog-action">
+          <p role="alert">Não foi possível carregar os produtos.</p>
+          <button className="cta-link" type="button" onClick={() => load(request.page)}>Tentar novamente</button>
+        </div>
+      )}
+      {status !== 'error' && hasMore && (
+        <div className="catalog-action">
+          <button className="cta-link" type="button" disabled={status === 'loading'} onClick={() => load(catalog.page + 1)}>
+            Mostrar mais produtos
+          </button>
+        </div>
+      )}
     </section>
   );
 }

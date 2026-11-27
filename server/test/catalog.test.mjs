@@ -67,3 +67,14 @@ test('migra banco novo e mantém produtos ao reabrir banco já migrado', async (
   assert.equal(reopened.prepare('PRAGMA user_version').get().user_version, 1);
   assert.deepEqual((await list(createApp(reopened)).json()).items.map((product) => product.id), [3, 1]);
 });
+
+test('reporta falha de banco sem expor detalhes internos', async () => {
+  const db = openDatabase(':memory:');
+  const app = createApp(db);
+  db.close();
+  const response = list(app);
+  assert.equal(response.status, 500);
+  assert.deepEqual(await response.json(), {
+    error: { code: 'INTERNAL_ERROR', message: 'Não foi possível atender à consulta.' },
+  });
+});

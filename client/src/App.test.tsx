@@ -1,4 +1,4 @@
-import { render, screen, cleanup, within } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 const samplePage = {
@@ -49,6 +49,34 @@ describe('catálogo público', () => {
     render(<App />);
     expect(await screen.findByText('Ainda não há produtos publicados.')).toBeTruthy();
     expect(screen.queryByRole('article')).toBeNull();
+  });
+
+  it('mantém produtos visíveis, repete uma página que falhou e remove a ação no fim', async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockResolvedValueOnce(Response.json({ ...samplePage, items: [samplePage.items[0]], pageSize: 1 }));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    fetchMock.mockResolvedValueOnce(Response.json({ ...samplePage, items: [samplePage.items[1]], page: 2, pageSize: 1 }));
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Mostrar mais produtos' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Vaso' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+    await screen.findByRole('heading', { name: 'Manta' });
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Mostrar mais produtos' })).toBeNull();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/api/v1/products?page=1', '/api/v1/products?page=2', '/api/v1/products?page=2',
+    ]);
+  });
+
+  it('permite recuperar uma resposta inicial malformada', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ items: null }));
+    render(<App />);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+    expect(await screen.findByRole('heading', { name: 'Vaso' })).toBeTruthy();
   });
 });
 

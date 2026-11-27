@@ -39,3 +39,22 @@ nav{display:flex;align-items:center;gap:32px}nav a{text-decoration:none;font-siz
   color: #283529;
   font-weight: 700;
 }
+
+.catalog-action {
+  margin-top: 1.5rem;
+}
+
+button.cta-link {
+  border: 0;
+  cursor: pointer;
+}
+
+button.cta-link:focus-visible {
+  outline: 3px solid #c46d4e;
+  outline-offset: 5px;
+}
+
+button.cta-link:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
