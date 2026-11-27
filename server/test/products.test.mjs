@@ -191,13 +191,14 @@ test('valida a publicação de forma atômica e permite ocultar registro legado 
     VALUES ('Vaso', 'Teste', 'http://example.com/legado.png') RETURNING id`).get();
   const path = '/admin/products/' + item.id;
   const options = { method: 'PATCH', cookie: admin };
+  const before = await (await call(path, { cookie: admin })).json();
   for (const body of [
     { status: 'invalid' }, { status: 'published' }, { status: 'published', name: '', imageUrl: null },
     { status: 'published', priceCents: -1, imageUrl: null },
   ]) {
     assert.equal((await call(path, { ...options, body })).status, 400);
   }
-  assert.equal((await (await call(path, { cookie: admin })).json()).status, 'draft');
+  assert.deepEqual(await (await call(path, { cookie: admin })).json(), before);
   assert.deepEqual((await (await call('/products')).json()).items, []);
   const repaired = await (await call(path, { ...options, body: { status: 'published', imageUrl: null } })).json();
   assert.equal(repaired.status, 'published');
